@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.env
+.vscode/
+target/
+.idea/
+.vscode/
+build/
+*.class
+.DS_Store
+.env

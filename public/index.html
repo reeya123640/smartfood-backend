@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartFood Analyzer - Instant Barcode Nutrition Scanner</title>
+    <meta name="description" content="Scan product barcodes to instantly discover detailed nutritional information, health scores, and ingredient analysis. Make smarter food choices with SmartFood Analyzer." />
+    <link rel="stylesheet" href="styles.css">
+    
+    <!-- Barcode Scanning Libraries -->
+    <script src="https://unpkg.com/@zxing/library@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@ericblade/quagga2/dist/quagga.min.js"></script>
+    <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+</head>
+<body>
+    <div id="app">
+        <!-- Loading Screen -->
+        <div id="loading-screen" class="screen hidden">
+            <div class="loading-content">
+                <div class="loading-icon">
+                    <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 3v3m6.366-.366-2.12 2.12M21 12h-3m.366 6.366-2.12-2.12M12 21v-3m-6.366.366 2.12-2.12M3 12h3m-.366-6.366 2.12 2.12"/>
+                    </svg>
+                </div>
+                <p>Analyzing product...</p>
+            </div>
+        </div>
+
+        <!-- Scanner Screen -->
+        <div id="scanner-screen" class="screen hidden">
+            <div class="scanner-container">
+                <button class="close-btn" onclick="closeScanner()">✕</button>
+                <div id="camera-feed"></div>
+                <div class="scan-overlay">
+                    <div class="scan-box">
+                        <div class="scan-line"></div>
+                    </div>
+                </div>
+                <div class="scanner-controls">
+                    <div id="scanner-status" style="background: rgba(0,0,0,0.7); padding: 0.75rem 1.5rem; border-radius: 0.5rem; margin-bottom: 1rem;">
+                        <p style="margin: 0; font-size: 0.875rem;">Scanner: <span id="active-scanner" style="color: hsl(var(--primary)); font-weight: 600;">Initializing...</span></p>
+                    </div>
+                    <p>Position barcode within the frame</p>
+                    <button class="btn-secondary" onclick="simulateScan()">Simulate Scan (Demo)</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Results Screen -->
+        <div id="results-screen" class="screen hidden">
+            <div class="container">
+                <button class="back-btn" onclick="resetApp()">← Back to Scanner</button>
+                <div id="results-content"></div>
+            </div>
+        </div>
+
+        <!-- Home Screen -->
+        <div id="home-screen" class="screen">
+            <div class="container">
+                <!-- Hero Section -->
+                <div class="hero">
+                    <div class="hero-icon">
+                        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M12 3v3m6.366-.366-2.12 2.12M21 12h-3m.366 6.366-2.12-2.12M12 21v-3m-6.366.366 2.12-2.12M3 12h3m-.366-6.366 2.12 2.12"/>
+                        </svg>
+                    </div>
+                    <h1>SmartFood Analyzer</h1>
+                    <p class="hero-subtitle">Scan any product barcode to instantly discover detailed nutritional information, health scores, and ingredient analysis</p>
+                    <div class="features-badges">
+                        <div class="badge"><span class="pulse-dot"></span>Instant Analysis</div>
+                        <div class="badge"><span class="pulse-dot"></span>Detailed Nutrition</div>
+                        <div class="badge"><span class="pulse-dot"></span>Health Scoring</div>
+                    </div>
+                </div>
+
+                <!-- Action Cards -->
+                <div class="action-cards">
+                    <div class="card action-card" onclick="startScanner()">
+                        <div class="card-icon">
+                            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+                                <circle cx="12" cy="13" r="4"/>
+                            </svg>
+                        </div>
+                        <h3>Scan Barcode</h3>
+                        <p>Use your camera to scan product barcodes instantly</p>
+                        <button class="btn-primary">
+                            Start Scanning
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M5 12h14m-7-7l7 7-7 7"/>
+                            </svg>
+                        </button>
+                    </div>
+
+                    <div class="card action-card">
+                        <div class="card-icon">
+                            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+                                <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+                            </svg>
+                        </div>
+                        <h3>Manual Entry</h3>
+                        <p>Type the barcode number manually</p>
+                        <div id="manual-entry-form" class="hidden">
+                            <form onsubmit="handleManualSubmit(event)">
+                                <label for="barcode-input">Enter Barcode</label>
+                                <input type="text" id="barcode-input" placeholder="e.g., 1234567890123" maxlength="13">
+                                <p class="input-hint">Enter the 8-13 digit barcode number found on the product</p>
+                                <button type="submit" class="btn-primary full-width">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <circle cx="11" cy="11" r="8"/>
+                                        <path d="m21 21-4.35-4.35"/>
+                                    </svg>
+                                    Analyze Product
+                                </button>
+                            </form>
+                            <button class="btn-ghost" onclick="toggleManualEntry()">Cancel</button>
+                        </div>
+                        <button id="manual-entry-btn" class="btn-outline full-width" onclick="toggleManualEntry()">Enter Manually</button>
+                    </div>
+                </div>
+
+                <!-- Why Section -->
+                <div class="card features-card">
+                    <h3>Why Use SmartFood?</h3>
+                    <div class="features-grid">
+                        <div class="feature">
+                            <div class="feature-emoji">🎯</div>
+                            <h4>Accurate Data</h4>
+                            <p>Get precise nutritional information from verified databases</p>
+                        </div>
+                        <div class="feature">
+                            <div class="feature-emoji">⚡</div>
+                            <h4>Instant Results</h4>
+                            <p>Analyze products in seconds with our fast scanning technology</p>
+                        </div>
+                        <div class="feature">
+                            <div class="feature-emoji">🛡️</div>
+                            <h4>Health Insights</h4>
+                            <p>Understand health scores and allergen information clearly</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast-container"></div>
+    <script src="script.js"></script>
+</body>
+</html>
