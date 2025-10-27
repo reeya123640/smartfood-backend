@@ -1,0 +1,9 @@
+reeya123640
+reeyajadhav2006@gmail.com 
+git --version
+git config --global user.name reeya123640 
+git config --global user.email reeyajadhav2006@gmail.com 
+
+git remote add origin https://github.com/reeya123640/smartfood-backend.git
+git branch -M main
+git push -u origin main
